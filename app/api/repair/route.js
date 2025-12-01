@@ -7,21 +7,26 @@ export async function GET() {
     await dbConnect();
     const query = `
     SELECT 
-        repair_maint.*, 
-        hospital_data.customer_name, 
-        hospital_data.specification, 
-        hospital_data.state, 
-        hospital_data.city       
-    FROM  
-        repair_maint
-    INNER JOIN  
-        hospital_data 
-    ON  
-        repair_maint.psa_id = hospital_data.psa_id 
-    
-    ORDER BY   
-         repair_maint.repair_date desc;
-    `;
+        rm.*,
+        hd.customer_name,
+        hd.specification,
+        hd.state,
+        hd.city
+    FROM repair_maint rm
+    INNER JOIN hospital_data hd 
+        ON rm.psa_id = hd.psa_id
+    INNER JOIN (
+        -- Get only the latest record for each psa_id
+        SELECT psa_id, MAX(repair_date) AS last_date
+        FROM repair_maint
+        GROUP BY psa_id
+    ) t ON rm.psa_id = t.psa_id 
+       AND rm.repair_date = t.last_date
+    WHERE rm.status = 'Pending'
+    ORDER BY rm.repair_date DESC;
+`;
+
+
     const result = await pool.query(query);
     if (!result.rows.length) {
       return NextResponse.json(
@@ -38,22 +43,12 @@ export async function GET() {
     );
   }
 }
+
 export async function POST(request) {
   try {
     await dbConnect();
-    const data = await request.json();
-    // console.log("Received request data:", data);
 
-    //  id SERIAL PRIMARY KEY,
-    // psa_id VARCHAR(50),                
-    // repair_date DATE NOT NULL,
-    // fault_description TEXT NOT NULL,  -- Changed from fault_found DATE
-    // action_taken VARCHAR(50),  
-    // status VARCHAR(50),  
-    // spare_used VARCHAR(50),  
-    // cost_of_spares VARCHAR(50),  
-    // attended_by VARCHAR(50), 
-    // remarks TEXT,                
+    const data = await request.json();
 
     const {
       psa_id,
@@ -64,33 +59,29 @@ export async function POST(request) {
       spare_used,
       cost_of_spares,
       attended_by,
-      remarks
-
+      remarks,
     } = data;
 
     if (!psa_id) {
-      return new NextResponse(
-        JSON.stringify({ error: "Missing psa_id in request body" }),
-        {
-          status: 400,
-          headers: { "Content-Type": "application/json" },
-        }
+      return NextResponse.json(
+        { error: "Missing psa_id in request body" },
+        { status: 400 }
       );
     }
+
     const query = `
       INSERT INTO public.repair_maint (
-      psa_id,
-      repair_date,
-      fault_description,
-      action_taken,
-      status,
-      spare_used,
-      cost_of_spares,
-      attended_by,
-      remarks
-        
+        psa_id,
+        repair_date,
+        fault_description,
+        action_taken,
+        status,
+        spare_used,
+        cost_of_spares,
+        attended_by,
+        remarks
       )
-      VALUES ($1, $2, $3, $4, $5, $6,$7,$8,$9)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
       RETURNING *;
     `;
 
@@ -106,19 +97,15 @@ export async function POST(request) {
       remarks || null,
     ];
 
-    console.log("Executing INSERT with values:", values);
-
     const result = await pool.query(query, values);
 
-    return new NextResponse(JSON.stringify(result.rows[0]), {
-      status: 201,
-      headers: { "Content-Type": "application/json" },
-    });
+    return NextResponse.json(result.rows[0], { status: 201 });
+
   } catch (err) {
     console.error("Database Insert Error:", err.message);
-    return new NextResponse(
-      JSON.stringify({ error: "Internal Server Error" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+    return NextResponse.json(
+      { error: "Internal Server Error", details: err.message },
+      { status: 500 }
     );
   }
 }

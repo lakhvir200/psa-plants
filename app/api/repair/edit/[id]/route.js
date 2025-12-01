@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 export async function GET(request, context) {
   const { id } = context.params;
-  console.log("Got id from frontend:", id);
+ // console.log("Got id from frontend:", id);
 
   try {
     const query = `
@@ -115,7 +115,7 @@ export async function GET(request, context) {
 
 export async function PUT(request, context) {
   const { id } = await context.params;
-  console.log("Received ID to update repair_maint record");
+ // console.log("Received ID to update repair_maint record");
 
   try {
     await dbConnect();
@@ -190,7 +190,7 @@ export async function PUT(request, context) {
 // DELETE handler for deleting service record by ID
 export async function DELETE(request, context) {
   const { id } = await context.params;
-  console.log("Received id for deletion:", id);
+ // console.log("Received id for deletion:", id);
 
   try {
     await dbConnect();
