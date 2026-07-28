@@ -180,7 +180,7 @@ export default function HomePage() {
             action={'add'}
           />
         );
-        setOpenDialogName('Add CMC')
+        setOpenDialogName('Add Repair')
         handleOpen()
         //  console.log("Edit row:", row.EQUIPMENT_ID)
       }

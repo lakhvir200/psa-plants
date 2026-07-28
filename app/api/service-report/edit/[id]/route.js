@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 // This function runs when a GET request is made to /api/service-report/edit/:id
 export async function GET(request, context) {
-  const { id } = context.params; // id from frontend route becomes psa_id here
+  const { id } = await context.params; // id from frontend route becomes psa_id here
   const psa_id = id; // optional clarity
   console.log("Fetching service reports for PSA ID:", psa_id);
 
@@ -14,6 +14,7 @@ export async function GET(request, context) {
       SELECT id, psa_id, service_date, file_url, remarks
       FROM service_reports
       WHERE psa_id = $1
+      ORDER BY service_date desc
     `;
 
     const result = await pool.query(query, [psa_id]);

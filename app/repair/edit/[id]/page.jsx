@@ -1,10 +1,10 @@
-export default function ServiceEditPage({ params }) {
+export default function RepairEditPage({ params }) {
   const { id } = params;
   console.log(params)
 
   return (
     <div>
-      <EditServiceForm id={id} />
+      <EditRepairForm id={id} />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import ReusableInput from "../components/inputField1";
 import DatePickerField from "../components/Datepicker";
 import { useRouter } from "next/navigation"; // A
 
-export default function EditServiceReport({ onClose, id, imageTitle, action, psa_id }) {
+export default function EditServiceReport({ onClose, id, service_date, remarks, imageTitle, action, psa_id }) {
   const router = useRouter();
   // console.log('from edit service form',id, imageTitle)
   const [file, setFile] = useState(null);
@@ -14,54 +14,65 @@ export default function EditServiceReport({ onClose, id, imageTitle, action, psa
 
   const [form, setForm] = useState({
     psa_id: id,
-    service_date: null,
-    remarks: ""
+    service_date: service_date,
+    remarks: remarks
   });
-
+  console.log(form)
   const handleSubmit = async () => {
-    if (!file) return alert("Please choose a PDF file");
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("psa_id", form.psa_id);
-    formData.append("service_date", form.service_date);
-    formData.append("remarks", form.remarks);
-    console.log(form)
+  if (!file) return alert("Please choose a file");
 
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/service-report", true);
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("psa_id", form.psa_id);
+  formData.append("service_date", form.service_date);
+  formData.append("remarks", form.remarks);
 
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        setProgress(Math.round((event.loaded / event.total) * 100));
-      }
-    };
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", `/api/service-report`, true);
 
-    xhr.onload = () => {
-      if (xhr.status === 200) {
-        alert("Report uploaded successfully!");
-
-        setFile(null);
-        setFileURL("");
-        setForm({ psa_id: "", service_date: null, remarks: "" });
-        setProgress(0);
-        onClose()
-        //router.push("/services");
-      } else {
-        alert("Failed to upload.");
-      }
-    };
-
-    xhr.send(formData);
+  xhr.upload.onprogress = (event) => {
+    if (event.lengthComputable) {
+      setProgress(Math.round((event.loaded / event.total) * 100));
+    }
   };
+
+  xhr.onload = () => {
+    if (xhr.status === 200) {
+      alert("File uploaded successfully!");
+
+      setFile(null);
+      setFileURL("");
+      setForm({ psa_id: "", service_date: null, remarks: "" });
+      setProgress(0);
+      onClose();
+    } else {
+      alert("Failed to upload.");
+    }
+  };
+
+  xhr.send(formData);
+};
 
   const handleFileChange = (e) => {
     const f = e.target.files[0];
-    if (f && f.type === "application/pdf" && f.size <= 5 * 1024 * 1024) {
-      setFile(f);
+    if (!f) return;
+
+    // Only size validation
+    if (f.size > 5 * 1024 * 1024) {
+      alert("Maximum file size is 5MB");
+      e.target.value = null;
+      return;
+    }
+
+    setFile(f);
+
+    // Preview (PDF or Image)
+    if (f.type.startsWith("image/")) {
+      setFileURL(URL.createObjectURL(f));
+    } else if (f.type === "application/pdf") {
       setFileURL(URL.createObjectURL(f));
     } else {
-      alert("Only PDF files up to 5MB allowed");
-      e.target.value = null;
+      setFileURL(null); // no preview for other types
     }
   };
   const handleDateChange = (e, value, name) => {

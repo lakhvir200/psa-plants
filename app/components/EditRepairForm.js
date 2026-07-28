@@ -215,7 +215,7 @@ export default function EditRepairForm({ onClose, id, imageTitle, action, psa_id
                   onChange={handleChangeText}
                   inputValue={repairData.remarks || ""}
                   multiline
-                  rows={1}
+                  rows={3}
                   fullWidth
                 />
               </Stack>

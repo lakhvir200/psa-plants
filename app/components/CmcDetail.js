@@ -47,18 +47,26 @@ export default function CmcDetail({ id, psa_id }) {
       setLoading(false);
     }
   };
-
   useEffect(() => {
-    fetchEquipments();
+  fetchEquipments();
   }, []);
-
   console.log('equipment', equipments);
   const columnDefs = [
      { headerName: " ID", field: "id", width: 100 },
     { headerName: "PSA ID", field: "psa_id", width: 100 },
     {
-      field: "service_date",
-      headerName: "Date of Service",
+      field: "start_date",
+      headerName: "Start Date",
+      width: 150,
+      renderCell: (params) => {
+        if (!params.value) return '';
+        const date = new Date(params.value);
+        return date.toLocaleDateString('en-IN');
+      },
+    },
+    {
+      field: "end_date",
+      headerName: "End Date",
       width: 150,
       renderCell: (params) => {
         if (!params.value) return '';
@@ -69,7 +77,7 @@ export default function CmcDetail({ id, psa_id }) {
     { headerName: "Remarks", field: "remarks", width: 250 },
     {
       field: "file_url",
-      headerName: "View",
+      headerName: "View Report",
       width: 200,
       renderCell: (params) =>
         params.value ? (
@@ -85,14 +93,11 @@ export default function CmcDetail({ id, psa_id }) {
           <span style={{ color: "#999" }}></span> // or return null
         ),
     },
-
   ];
-
   const initialColumnVisibility = {
     rate: false,
     amount: false,
   };
-
   const contextMenuItems = [
     {
       label: "Add",
@@ -155,9 +160,7 @@ export default function CmcDetail({ id, psa_id }) {
       },
     },
   ];
-
   const exportData = equipments.map(({ id, ...rest }) => rest);
-
   return (
     <div style={{ padding: "5px" }}>
       {/* <h2>Services Reports</h2> */}

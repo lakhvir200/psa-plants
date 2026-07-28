@@ -5,23 +5,25 @@ export async function GET() {
     await dbConnect();
     const query = `
     SELECT 
-    service_records.*, 
-    hospital_data.customer_name, 
-    hospital_data.specification, 
-    hospital_data.model, 
-    hospital_data.state, 
+    service_records.*,
+    hospital_data.customer_name,
+    hospital_data.specification,
+    hospital_data.model,
     hospital_data.city,
-    hospital_data.service_hrs 
+    hospital_data.service_hrs
+    
+    
+    
 FROM  
     service_records
 INNER JOIN  
     hospital_data 
 ON  
     service_records.psa_id = hospital_data.psa_id 
-WHERE 
-     service_records.is_active = true
-ORDER BY   
-    service_records.serviced_on ASC;
+
+where
+service_records.is_active=true
+ORDER BY service_date  ;
 
     `;
     const result = await pool.query(query);
@@ -50,7 +52,7 @@ export async function POST(request) {
       is_active,
       next_service_due,
       notes,
-      serviced_on,
+      service_date,
       psa_id,
       rate,
       amount,
@@ -75,7 +77,7 @@ export async function POST(request) {
         is_active,
         next_service_due,
         notes,
-        serviced_on,
+        service_date,
         psa_id,
         rate,
         amount,
@@ -91,7 +93,7 @@ export async function POST(request) {
       true,   // new record is always active
       next_service_due || null,
       notes || null,
-      serviced_on || null,
+      service_date || null,
       psa_id,
       rate || null,
       amount || null,

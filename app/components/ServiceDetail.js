@@ -57,8 +57,8 @@ export default function ServiceDetail({ id, psa_id }) {
      { headerName: " ID", field: "id", width: 100 },
     { headerName: "PSA ID", field: "psa_id", width: 100 },
     {
-      field: "start_date",
-      headerName: "Start Date",
+      field: "service_date",
+      headerName: "Date of Service",
       width: 150,
       renderCell: (params) => {
         if (!params.value) return '';
@@ -66,16 +66,7 @@ export default function ServiceDetail({ id, psa_id }) {
         return date.toLocaleDateString('en-IN');
       },
     },
-    {
-      field: "end_date",
-      headerName: "End Date",
-      width: 150,
-      renderCell: (params) => {
-        if (!params.value) return '';
-        const date = new Date(params.value);
-        return date.toLocaleDateString('en-IN');
-      },
-    },
+    
     
     { headerName: "Remarks", field: "remarks", width: 250 },
     {

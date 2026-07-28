@@ -1,5 +1,6 @@
 
 // app/_layout.tsx (for TypeScript)
+import "./globals.css"
 import React from "react";
 import AdminLayout from "./components/AdminLayout"; // Assuming AdminLayout is in components
 

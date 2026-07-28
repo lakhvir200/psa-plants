@@ -115,6 +115,83 @@ export async function GET(request, context) {
 //   }
 // }
 // PUT handler for inserting new record and deactivating the previous one
+// export async function PUT(request, context) {
+//   const { id } = await context.params;
+//   console.log("Received id for update:", id);
+
+//   try {
+//     await dbConnect();
+
+//     const data = await request.json();
+//     const {
+//       current_hrs,
+//       next_service_due,
+//       notes,
+//       service_date,
+//       psa_id,
+//       rate,
+//       amount,
+//       is_active,
+//       nature_of_service,     // NEW FIELD
+//       expenses       // NEW FIELD
+//     } = data;
+
+//     const query = `
+//       UPDATE service_records
+//       SET 
+//         current_hrs = COALESCE($1, current_hrs),
+//         next_service_due = COALESCE($2, next_service_due),
+//         notes = COALESCE($3, notes),
+//         service_date = COALESCE($4, service_date),
+//         psa_id = COALESCE($5, psa_id),
+//         rate = COALESCE($6, rate),
+//         amount = COALESCE($7, amount),
+//         is_active = COALESCE($8, is_active),
+//         nature_of_service = COALESCE($9, nature_of_service),
+//         expenses = COALESCE($10,expenses)
+//       WHERE id = $11
+//       RETURNING *;
+//     `;
+
+//     const values = [
+//       current_hrs ?? null,
+//       next_service_due ?? null,
+//       notes ?? null,
+//       service_date ?? null,
+//       psa_id ?? null,
+//       rate ?? null,
+//       amount ?? null,
+//       is_active ?? null,
+//       nature_of_service ?? null,
+//       expenses ?? null,
+//       id
+//     ];
+
+//     const result = await pool.query(query, values);
+
+//     if (result.rowCount === 0) {
+//       return new NextResponse(
+//         JSON.stringify({ message: "Update failed, no matching record found" }),
+//         {
+//           status: 404,
+//           headers: { "Content-Type": "application/json" }
+//         }
+//       );
+//     }
+
+//     return new NextResponse(JSON.stringify(result.rows[0]), {
+//       status: 200,
+//       headers: { "Content-Type": "application/json" }
+//     });
+
+//   } catch (err) {
+//     console.error("Database Update Error:", err.message);
+//     return new NextResponse(
+//       JSON.stringify({ error: "Internal Server Error" }),
+//       { status: 500, headers: { "Content-Type": "application/json" } }
+//     );
+//   }
+// }
 export async function PUT(request, context) {
   const { id } = await context.params;
   console.log("Received id for update:", id);
@@ -123,17 +200,19 @@ export async function PUT(request, context) {
     await dbConnect();
 
     const data = await request.json();
+
     const {
       current_hrs,
       next_service_due,
       notes,
-      serviced_on,
+      service_date,
       psa_id,
       rate,
       amount,
       is_active,
-      nature_of_service,     // NEW FIELD
-      expenses       // NEW FIELD
+      nature_of_service,
+      expenses,
+      file_url
     } = data;
 
     const query = `
@@ -142,14 +221,15 @@ export async function PUT(request, context) {
         current_hrs = COALESCE($1, current_hrs),
         next_service_due = COALESCE($2, next_service_due),
         notes = COALESCE($3, notes),
-        serviced_on = COALESCE($4, serviced_on),
+        service_date = COALESCE($4, service_date),
         psa_id = COALESCE($5, psa_id),
         rate = COALESCE($6, rate),
         amount = COALESCE($7, amount),
         is_active = COALESCE($8, is_active),
         nature_of_service = COALESCE($9, nature_of_service),
-        expenses = COALESCE($10,expenses)
-      WHERE id = $11
+        expenses = COALESCE($10, expenses),
+        file_url = COALESCE($11, file_url)
+      WHERE id = $12
       RETURNING *;
     `;
 
@@ -157,13 +237,14 @@ export async function PUT(request, context) {
       current_hrs ?? null,
       next_service_due ?? null,
       notes ?? null,
-      serviced_on ?? null,
+      service_date ?? null,
       psa_id ?? null,
       rate ?? null,
       amount ?? null,
       is_active ?? null,
       nature_of_service ?? null,
       expenses ?? null,
+      file_url ?? null,
       id
     ];
 
@@ -172,10 +253,7 @@ export async function PUT(request, context) {
     if (result.rowCount === 0) {
       return new NextResponse(
         JSON.stringify({ message: "Update failed, no matching record found" }),
-        {
-          status: 404,
-          headers: { "Content-Type": "application/json" }
-        }
+        { status: 404, headers: { "Content-Type": "application/json" } }
       );
     }
 
@@ -186,6 +264,7 @@ export async function PUT(request, context) {
 
   } catch (err) {
     console.error("Database Update Error:", err.message);
+
     return new NextResponse(
       JSON.stringify({ error: "Internal Server Error" }),
       { status: 500, headers: { "Content-Type": "application/json" } }

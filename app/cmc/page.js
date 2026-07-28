@@ -176,7 +176,9 @@ export default function CMCtPage() {
     {
       label: "View Document",
       action: (row) => {
-        setDialogContent(<CmcDetail id={row.id} psa_id={row.psa_id} onClose={handleClose} />);
+        setDialogContent(
+        <CmcDetail id={row.id} psa_id={row.psa_id} onClose={handleClose} />
+      );
         setOpenDialogName("CMC Records");
         handleOpen();
       }

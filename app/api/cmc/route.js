@@ -16,7 +16,7 @@ export async function GET() {
     INNER JOIN  
         hospital_data 
     ON  
-        cmc_amc.psa_id = hospital_data.psa_id 
+        cmc_amc.psa_id = hospital_data.psa_id  
         WHERE 
       cmc_amc.is_active = true
     

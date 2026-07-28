@@ -20,7 +20,7 @@ export default function ServicePage() {
   const [openDialogName, setOpenDialogName] = useState('');
   const [dialogContent, setDialogContent] = useState(null);
 
-  const [columnDefs, setColumnDefs] = useState('');
+  const [columnDefs, setColumnDefs] = useState([]);
   const [allEquipments, setAllEquipments] = useState([]);
 
   const handleOpen = () => setIsModalOpen(true);
@@ -35,6 +35,8 @@ export default function ServicePage() {
     setLoading(true);
     try {
       const res = await fetch("/api/services");
+      if (!res.ok) throw new Error(`Server responded with status: ${res.status}`);
+
       const data = await res.json();
       if (Array.isArray(data)) {
         const formatted = data.map((item, index) => ({
@@ -47,6 +49,10 @@ export default function ServicePage() {
       }
     } catch (error) {
       console.error("Error fetching services:", error);
+      // Fallback safely so the UI doesn't look completely broken
+      setAllEquipments([]);
+      setEquipments([]);
+      setColumnDefs(joinedColumnDefs); // Fallback to your default columns layout
     } finally {
       setLoading(false);
     }
@@ -79,14 +85,14 @@ export default function ServicePage() {
   }, [searchText, allEquipments]);
 
   const joinedColumnDefs = [
-    { headerName: "ID", field: "psa_id", width: 100 },
+    { headerName: "ID", field: "psa_id", width: 80 },
     { headerName: "CUSTOMER NAME", field: "customer_name", width: 220 },
     { headerName: "Model", field: "model", width: 100 },
     { headerName: "CITY", field: "city", width: 120 },
-    { headerName: "SER_HRS", field: "service_hrs", width: 100 },
+    { headerName: "SER_HRS", field: "service_hrs", width: 60 },
 
     {
-      field: "serviced_on",
+      field: "service_date",
       headerName: "DATE OF SERVICE",
       width: 100,
       renderCell: (params) => {
@@ -95,16 +101,16 @@ export default function ServicePage() {
         return `${String(date.getDate()).padStart(2, '0')}-${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
       }
     },
-    { headerName: "Nature Of Service", field: "nature_of_service", width: 100 },
-    { headerName: "RUN HOURS", field: "current_hrs", width: 100 },
+    { headerName: "Nature Of Service", field: "nature_of_service", width: 60 },
+    { headerName: "RUN HOURS", field: "current_hrs", width: 80 },
     {
       headerName: "NEXT SERVICE DATE",
       field: "next_service_date",
       width: 100,
       renderCell: (params) => {
-        const { service_hrs, serviced_on } = params.row;
-        if (!service_hrs || !serviced_on) return '';
-        const baseDate = new Date(serviced_on);
+        const { service_hrs, service_date } = params.row;
+        if (!service_hrs || !service_date) return '';
+        const baseDate = new Date(service_date);
         const nextServiceDate = new Date(baseDate.getTime() + service_hrs * 3600000);
         return `${String(nextServiceDate.getDate()).padStart(2, '0')}-${String(nextServiceDate.getMonth() + 1).padStart(2, '0')}-${nextServiceDate.getFullYear()}`;
       }
@@ -113,13 +119,13 @@ export default function ServicePage() {
     {
       headerName: "DUE IN DAYS",
       field: "days_left",
-      width: 150,
+      width: 100,
       renderCell: (params) => {
-        const { service_hrs, serviced_on } = params.row;
-        if (!service_hrs || !serviced_on) return '';
+        const { service_hrs, service_date } = params.row;
+        if (!service_hrs || !service_date) return '';
         const serviceDays = Math.floor(service_hrs / 24);
 
-        const baseDate = new Date(serviced_on);
+        const baseDate = new Date(service_date);
         const today = new Date();
         baseDate.setHours(0, 0, 0, 0);
         today.setHours(0, 0, 0, 0);
@@ -143,6 +149,24 @@ export default function ServicePage() {
     { headerName: "RATE", field: 'rate', width: 100 },
     { headerName: "AMOUNT", field: 'amount', width: 100 },
     { headerName: "REMARKS", field: 'notes', width: 250 },
+    {
+      field: "file_url",
+      headerName: "View Report",
+      width: 200,
+      renderCell: (params) =>
+        params.value ? (
+          <a
+            href={params.value}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ textDecoration: "underline", color: "#1976d2" }}
+          >
+            View
+          </a>
+        ) : (
+          <span style={{ color: "#999" }}></span> // or return null
+        ),
+    },
   ];
 
   const initialColumnVisibility = {
@@ -187,7 +211,7 @@ export default function ServicePage() {
     {
       label: "View Reports", action: (row) => {
         setDialogContent(
-          <ViewReports psa_id={row.psa_id} onClose={handleClose} />
+          <ViewReports id={row.id} psa_id={row.psa_id} onClose={handleClose} />
         );
         setOpenDialogName('View Reports');
         handleOpen();
@@ -196,7 +220,10 @@ export default function ServicePage() {
     {
       label: "Upload Report", action: (row) => {
         setDialogContent(
-          <UploadService id={row.psa_id} onClose={handleClose} />
+          <UploadService id={row.psa_id}
+            service_date={row.service_date}
+            remarks={row.nature_of_service}
+            onClose={handleClose} />
         );
         setOpenDialogName('Upload report');
         handleOpen();

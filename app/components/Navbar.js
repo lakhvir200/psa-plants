@@ -57,12 +57,19 @@ export default function Navbar() {
           Repair/Maint
         </button>
         <button
-          className={`${styles.navButton} ${currentPath === "/tasks" ? styles.active : ""}`}
-          onClick={() => router.push("/tasks")}
+          className={`${styles.navButton} ${currentPath === "/inventory" ? styles.active : ""}`}
+          onClick={() => router.push("/inventory")}
         >
-         Tasks
+         Inventory
         </button>
+        {/* <button
+          className={`${styles.navButton} ${currentPath === "/inventory/spare-parts" ? styles.active : ""}`}
+          onClick={() => router.push("/inventory/spare-parts")}
+        >
+        Inventory
+        </button> */}
       </div>
     </div>
   );
 }
+

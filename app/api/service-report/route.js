@@ -1,6 +1,8 @@
 import { put } from '@vercel/blob';
 import dbConnect, { pool } from "../../util/dbpg";
 import { NextResponse } from 'next/server';
+import { PDFDocument } from "pdf-lib";
+// import pool from "@/lib/db";
 
 export async function GET() {
   try {
@@ -30,7 +32,7 @@ export async function GET() {
 //     const query = `
 //       SELECT id, psa_id, service_date, file_url, remarks, created_at
 //       FROM service_reports
-      
+
 //     `;
 // //WHERE id = $1
 //     const result = await pool.query(query);
@@ -49,50 +51,139 @@ export async function GET() {
 //   }
 // }
 
+// export async function POST(req) {
+//   const formData = await req.formData();
+//   const file = formData.get("file");
+//   const psa_id = formData.get("psa_id");
+//   const service_date = formData.get("service_date");
+//   const remarks = formData.get("remarks") || null;
+
+//   if (!file || file.type !== "application/pdf") {
+//     return NextResponse.json({ error: "Only PDF files allowed" }, { status: 400 });
+//   }
+
+//   if (file.size > 5 * 1024 * 1024) {
+//     return NextResponse.json({ error: "Max file size is 5MB" }, { status: 400 });
+//   }
+//   //console.log("Blob Token:", process.env.BLOB_READ_WRITE_TOKEN);
+//   try {
+//     // Upload to Vercel Blob storage
+//     // const blob = await put(file.name, file, {
+//       const blob = await put(`service-reports/${file.name}`, file, {
+//         access: 'public',
+//         token: process.env.BLOB_READ_WRITE_TOKEN,
+//       });
+
+//       // Save metadata to PostgreSQL
+//       await dbConnect();
+//       const query = `
+//       INSERT INTO service_reports (psa_id, service_date, file_url, remarks)
+//       VALUES ($1, $2, $3, $4)
+//       RETURNING *
+//     `;
+//       const result = await pool.query(query, [
+//         psa_id,
+//         service_date,
+//         blob.url,
+//         remarks,
+//       ]);
+
+//       return NextResponse.json({
+//         success: true,
+//         file_url: blob.url,
+//         inserted: result.rows[0],
+//       });
+//     } catch (err) {
+//       console.error("Upload or DB insert failed:", err);
+//       return NextResponse.json({ error: "Upload or DB insert failed" }, { status: 500 });
+//     }
+//   }
+
+
 export async function POST(req) {
   const formData = await req.formData();
-  const file = formData.get("file");
+  let file = formData.get("file");
+
   const psa_id = formData.get("psa_id");
   const service_date = formData.get("service_date");
   const remarks = formData.get("remarks") || null;
 
-  if (!file || file.type !== "application/pdf") {
-    return NextResponse.json({ error: "Only PDF files allowed" }, { status: 400 });
+  if (!file) {
+    return NextResponse.json({ error: "File is required" }, { status: 400 });
   }
 
+  // Size check only
   if (file.size > 5 * 1024 * 1024) {
     return NextResponse.json({ error: "Max file size is 5MB" }, { status: 400 });
   }
-  //console.log("Blob Token:", process.env.BLOB_READ_WRITE_TOKEN);
+
   try {
-    // Upload to Vercel Blob storage
-    // const blob = await put(file.name, file, {
-      const blob = await put(`service-reports/${file.name}`, file, {
-        access: 'public',
-        token: process.env.BLOB_READ_WRITE_TOKEN,
+    let pdfFile = file;
+
+    // 🔹 If NOT PDF → convert IMAGE to PDF
+    if (file.type !== "application/pdf") {
+      const imageBytes = await file.arrayBuffer();
+      const pdfDoc = await PDFDocument.create();
+
+      let image;
+      if (file.type === "image/png") {
+        image = await pdfDoc.embedPng(imageBytes);
+      } else {
+        // jpg / jpeg / webp handled here
+        image = await pdfDoc.embedJpg(imageBytes);
+      }
+
+      const page = pdfDoc.addPage([image.width, image.height]);
+      page.drawImage(image, {
+        x: 0,
+        y: 0,
+        width: image.width,
+        height: image.height,
       });
 
-      // Save metadata to PostgreSQL
-      await dbConnect();
-      const query = `
+      const pdfBytes = await pdfDoc.save();
+
+      pdfFile = new File(
+        [pdfBytes],
+        file.name.replace(/\.[^/.]+$/, "") + ".pdf",
+        { type: "application/pdf" }
+      );
+    }
+    // 🔹 Upload PDF to Vercel Blob
+    const fileName = `service-reports/${psa_id}-${Date.now()}.pdf`;
+
+    const blob = await put(fileName, pdfFile, {
+      access: "public",
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+    });
+
+
+    // 🔹 Save to DB
+    await dbConnect();
+    const query = `
       INSERT INTO service_reports (psa_id, service_date, file_url, remarks)
       VALUES ($1, $2, $3, $4)
       RETURNING *
     `;
-      const result = await pool.query(query, [
-        psa_id,
-        service_date,
-        blob.url,
-        remarks,
-      ]);
 
-      return NextResponse.json({
-        success: true,
-        file_url: blob.url,
-        inserted: result.rows[0],
-      });
-    } catch (err) {
-      console.error("Upload or DB insert failed:", err);
-      return NextResponse.json({ error: "Upload or DB insert failed" }, { status: 500 });
-    }
+    const result = await pool.query(query, [
+      psa_id,
+      service_date,
+      blob.url,
+      remarks,
+    ]);
+
+    return NextResponse.json({
+      success: true,
+      file_url: blob.url,
+      inserted: result.rows[0],
+    });
+
+  } catch (err) {
+    console.error("Upload failed:", err);
+    return NextResponse.json(
+      { error: "Upload or DB insert failed" },
+      { status: 500 }
+    );
   }
+}

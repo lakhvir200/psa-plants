@@ -64,12 +64,10 @@ export const fetchSearchEquipments = async (filters = {}) => {
 export const fetchHospitalData = async (recordForEdit) => { 
   try {
     const responses = await Promise.all([
-      axios.get('/api/psa'),
-      
+      axios.get('/api/psa'),      
     ]);
     const data = {
-      equip: responses[0].data,
-     
+      equip: responses[0].data,     
     };
     return JSON.stringify(data); // Convert the data object to a JSON string
   } catch (error) {

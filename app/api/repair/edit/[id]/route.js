@@ -2,10 +2,11 @@ import dbConnect, { pool } from "../../../../util/dbpg";
 import { NextResponse } from "next/server";
 
 export async function GET(request, context) {
-  const { id } = context.params;
+  const { id } = await context.params;
  // console.log("Got id from frontend:", id);
 
   try {
+    await dbConnect();
     const query = `
       SELECT 
         repair_maint.*, 

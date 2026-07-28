@@ -22,7 +22,7 @@ export default function EditServiceForm({ onClose, id, imageTitle, action, psa_i
     current_hrs: "",
     rate: "",
     amount: "",
-    serviced_on: "",
+    service_date: "",
     nature_of_service: "",
     expenses: "",
     notes: ""
@@ -68,7 +68,7 @@ export default function EditServiceForm({ onClose, id, imageTitle, action, psa_i
             current_hrs: serviceData.current_hrs || "",
             amount: serviceData.amount || "",
             rate: serviceData.rate || "",
-            serviced_on: serviceData.serviced_on || "",
+            service_date: serviceData.service_date || "",
             nature_of_service: serviceData.nature_of_service || "",
             expenses: serviceData.expenses || "",
             notes: serviceData.notes || "",
@@ -204,7 +204,7 @@ export default function EditServiceForm({ onClose, id, imageTitle, action, psa_i
             <Grid sx={{ width: "25%" }}>
               <Stack spacing={2}>
                 <ReusableInput label="Customer Name" name="customer_name" inputValue={data.customer_name || ""} />
-                <DatePickerField label="Date of Service" name="serviced_on" value={formData.serviced_on} onChange={handleChange} />
+                <DatePickerField label="Date of Service" name="service_date" value={formData.service_date} onChange={handleChange} />
                 <ReusableInput label="Service Expenses" name="amount" onChange={handleChangeText} inputValue={formData.amount} />
               </Stack>
             </Grid>
@@ -240,7 +240,7 @@ export default function EditServiceForm({ onClose, id, imageTitle, action, psa_i
             </Grid>
             {/* FULL ROW REMARKS */}
             <Grid sx={{ width: "95%" }}>
-              <ReusableInput label="Remarks" name="notes" onChange={handleChangeText} inputValue={formData.notes} multiline rows={1} />
+              <ReusableInput label="Remarks" name="notes" onChange={handleChangeText} inputValue={formData.notes} multiline rows={2} />
             </Grid>
           </Grid>
           {/* BUTTONS */}
@@ -250,7 +250,7 @@ export default function EditServiceForm({ onClose, id, imageTitle, action, psa_i
             </Grid>
             <Grid item sx={{ flexGrow: 1 }} />
             <Grid item>
-              <Button variant="contained" type="submit" disabled={!formData.current_hrs || !formData.serviced_on}>
+              <Button variant="contained" type="submit" disabled={!formData.current_hrs || !formData.service_date || !formData.nature_of_service }>
                 Submit
               </Button>
             </Grid>
